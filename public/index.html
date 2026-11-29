@@ -356,4 +356,652 @@
             <div class="card">
                 <div class="card-title"><span>😊</span> Настроение</div>
                 <div class="rating-section">
-                    <div class="rating-label"><span>Как ваше настроение?</span><span class="rating-value" id="moodValue">
+                    <div class="rating-label"><span>Как ваше настроение?</span><span class="rating-value" id="moodValue">5</span></div>
+                    <div class="paw-container" id="moodPaws"></div>
+                    <div class="rating-emoji" id="moodEmoji">🐱</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span>📝</span> Заметка на сегодня</div>
+                <textarea class="note-area" id="noteArea" placeholder="Что произошло за день? 💭"></textarea>
+            </div>
+            <button class="save-btn" id="saveBtn" onclick="saveToday()">Сохранить 💾</button>
+        </div>
+        <div id="tabPartner" class="hidden">
+            <div class="filter-btns">
+                <button class="filter-btn active" onclick="filterPartner('all', this)">Все</button>
+                <button class="filter-btn" onclick="filterPartner('7', this)">7 дней</button>
+                <button class="filter-btn" onclick="filterPartner('14', this)">14 дней</button>
+                <button class="filter-btn" onclick="filterPartner('30', this)">30 дней</button>
+            </div>
+            <div id="partnerEntries"></div>
+        </div>
+        <div id="tabDynamics" class="hidden">
+            <div class="stats-row">
+                <div class="stat-card"><div class="stat-value" id="statAvgEnergy">—</div><div class="stat-label">Ср. энергия (7 дн.)</div></div>
+                <div class="stat-card"><div class="stat-value" id="statAvgMood">—</div><div class="stat-label">Ср. настроение (7 дн.)</div></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span>📈</span> Динамика за 14 дней</div>
+                <div class="chart-container"><canvas id="dynamicsChart"></canvas></div>
+                <div class="chart-legend">
+                    <div class="legend-item"><div class="legend-dot" style="background: #ff8fab;"></div><span id="legendName1">— Энергия</span></div>
+                    <div class="legend-item"><div class="legend-dot" style="background: #ffb3c6;"></div><span id="legendName1mood">— Настроение</span></div>
+                    <div class="legend-item"><div class="legend-dot" style="background: #a288e3;"></div><span id="legendName2">— Энергия</span></div>
+                    <div class="legend-item"><div class="legend-dot" style="background: #c8b6ff;"></div><span id="legendName2mood">— Настроение</span></div>
+                </div>
+            </div>
+        </div>
+        <div id="tabCalendar" class="hidden">
+            <div class="card">
+                <div class="calendar-header">
+                    <button class="calendar-nav-btn" onclick="changeMonth(-1)">‹</button>
+                    <h3 id="calendarMonth"></h3>
+                    <button class="calendar-nav-btn" onclick="changeMonth(1)">›</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+            <div class="card" style="margin-top: 10px;">
+                <div class="card-title"><span>🔥</span> Серия дней</div>
+                <div class="stats-row" style="margin-bottom: 0;">
+                    <div class="stat-card"><div class="stat-value" id="streak1">0</div><div class="stat-label" id="streakLabel1">Серия</div></div>
+                    <div class="stat-card"><div class="stat-value" id="streak2">0</div><div class="stat-label" id="streakLabel2">Серия</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="dayModal">
+        <div class="modal">
+            <div class="modal-header"><h3 id="modalDate"></h3><button class="modal-close" onclick="closeModal('dayModal')">×</button></div>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+    <div class="modal-overlay" id="roomModal">
+        <div class="modal">
+            <div class="modal-header"><h3>🔑 Ваша комната</h3><button class="modal-close" onclick="closeModal('roomModal')">×</button></div>
+            <p style="font-size: 0.85rem; color: #7a6b95; margin-bottom: 10px;">Поделитесь этим кодом с партнёром:</p>
+            <div class="room-code-box">
+                <div class="room-code-label">Код комнаты</div>
+                <div class="room-code-value" id="roomCodeDisplay">------</div>
+                <button class="copy-btn" onclick="copyRoomCode()">📋 Скопировать код</button>
+            </div>
+            <p style="font-size: 0.8rem; color: #9b8fb5; margin-top: 12px; line-height: 1.5;">Партнёр должен выбрать <strong>«Присоединиться»</strong> и ввести этот код.</p>
+            <button class="logout-btn" onclick="logout()">Выйти из аккаунта</button>
+        </div>
+    </div>
+    <div class="modal-overlay" id="instructionModal">
+        <div class="modal">
+            <div class="modal-header"><h3>📖 Как пользоваться</h3><button class="modal-close" onclick="closeModal('instructionModal')">×</button></div>
+            <div style="max-height: 60vh; overflow-y: auto;">
+                <div style="background: rgba(255,255,255,0.6); border-radius: 14px; padding: 14px; margin-bottom: 10px;">
+                    <div style="font-weight: 600; color: #5a4f73; margin-bottom: 6px;">👤 Профили</div>
+                    <p style="font-size: 0.82rem; color: #7a6b95; line-height: 1.5;">Вверху — ваше имя и имя партнёра.</p>
+                </div>
+                <div style="background: rgba(255,255,255,0.6); border-radius: 14px; padding: 14px; margin-bottom: 10px;">
+                    <div style="font-weight: 600; color: #5a4f73; margin-bottom: 6px;">🐾 Ежедневные оценки</div>
+                    <p style="font-size: 0.82rem; color: #7a6b95; line-height: 1.5;">На вкладке <strong>«📝 Сегодня»</strong> нажмите на лапки от 1 до 10.</p>
+                </div>
+                <div style="background: rgba(255,255,255,0.6); border-radius: 14px; padding: 14px; margin-bottom: 10px;">
+                    <div style="font-weight: 600; color: #5a4f73; margin-bottom: 6px;">🔑 Код комнаты</div>
+                    <p style="font-size: 0.82rem; color: #7a6b95; line-height: 1.5;">Нажмите 🔑 в правом верхнем углу, чтобы увидеть код.</p>
+                </div>
+                <div style="background: rgba(255,255,255,0.6); border-radius: 14px; padding: 14px;">
+                    <div style="font-weight: 600; color: #5a4f73; margin-bottom: 6px;">🔄 Синхронизация</div>
+                    <p style="font-size: 0.82rem; color: #7a6b95; line-height: 1.5;">Данные обновляются автоматически каждые 30 секунд.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let state = {
+            token: null, currentUser: null, roomCode: null, users: [], entries: [],
+            currentUserId: null, currentProfile: 1, currentTab: 'today',
+            currentCalendarDate: new Date(), chart: null, currentEnergy: 5, currentMood: 5
+        };
+
+        async function api(endpoint, options = {}) {
+            const headers = { 'Content-Type': 'application/json' };
+            if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+            const res = await fetch(endpoint, { ...options, headers });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Ошибка');
+            return data;
+        }
+
+        function switchAuthTab(tab) {
+            document.querySelectorAll('.auth-tab').forEach((t, i) => {
+                t.classList.toggle('active', ['register', 'join', 'login'][i] === tab);
+            });
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            document.getElementById('form' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+            document.getElementById('authError').classList.remove('show');
+        }
+
+        function showAuthError(msg) {
+            const el = document.getElementById('authError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const name = document.getElementById('regName').value.trim();
+            const password = document.getElementById('regPassword').value;
+
+            if (!name || !password) {
+                alert('Пожалуйста, заполните имя и пароль!');
+                return;
+            }
+
+            try {
+                const btn = e.target.querySelector('button');
+                btn.textContent = 'Загрузка...';
+                btn.disabled = true;
+
+                const data = await api('/api/register', {
+                    method: 'POST',
+                    body: JSON.stringify({ name, password })
+                });
+                onAuthSuccess(data);
+            } catch (err) {
+                alert('Ошибка создания: ' + err.message);
+                const btn = e.target.querySelector('button');
+                btn.textContent = 'Создать комнату ✨';
+                btn.disabled = false;
+            }
+        }
+
+        async function handleJoin(e) {
+            e.preventDefault();
+            const name = document.getElementById('joinName').value.trim();
+            const password = document.getElementById('joinPassword').value;
+            const code = document.getElementById('joinCode').value.trim();
+
+            if (!name || !password || !code) {
+                alert('Пожалуйста, заполните все поля!');
+                return;
+            }
+
+            try {
+                const btn = e.target.querySelector('button');
+                btn.textContent = 'Загрузка...';
+                btn.disabled = true;
+
+                const data = await api('/api/join', {
+                    method: 'POST',
+                    body: JSON.stringify({ name, password, code })
+                });
+                onAuthSuccess(data);
+            } catch (err) {
+                alert('Ошибка входа: ' + err.message);
+                const btn = e.target.querySelector('button');
+                btn.textContent = 'Присоединиться 🐾';
+                btn.disabled = false;
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const name = document.getElementById('loginName').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            if (!name || !password) {
+                alert('Пожалуйста, заполните имя и пароль!');
+                return;
+            }
+
+            try {
+                const btn = e.target.querySelector('button');
+                btn.textContent = 'Загрузка...';
+                btn.disabled = true;
+
+                const data = await api('/api/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ name, password })
+                });
+                onAuthSuccess(data);
+            } catch (err) {
+                alert('Ошибка входа: ' + err.message);
+                const btn = e.target.querySelector('button');
+                btn.textContent = 'Войти 💕';
+                btn.disabled = false;
+            }
+        }
+
+        function onAuthSuccess(data) {
+            state.token = data.token;
+            state.currentUser = data.user;
+            state.roomCode = data.user.code;
+            state.currentUserId = data.user.id;
+            localStorage.setItem('moodDiaryToken', data.token);
+            localStorage.setItem('moodDiaryUser', JSON.stringify(data.user));
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            initApp();
+        }
+
+        function logout() {
+            if (!confirm('Выйти из аккаунта?')) return;
+            localStorage.removeItem('moodDiaryToken');
+            localStorage.removeItem('moodDiaryUser');
+            location.reload();
+        }
+
+        async function initApp() {
+            document.getElementById('dateDisplay').textContent =
+                new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+            await loadAllData();
+            initPaws('energyPaws', 'energy');
+            initPaws('moodPaws', 'mood');
+            loadTodayEntry();
+            renderCalendar();
+            updateStats();
+            startAutoSync();
+        }
+
+        async function loadAllData() {
+            showSync(true);
+            try {
+                const data = await api('/api/data');
+                state.users = data.users;
+                state.entries = data.entries;
+                state.roomCode = data.roomCode;
+                state.currentUserId = data.currentUserId;
+                updateUsersUI();
+            } catch (err) {
+                if (err.message.includes('Недействительный')) logout();
+            }
+            showSync(false);
+        }
+
+        function updateUsersUI() {
+            const me = state.users.find(u => u.id === state.currentUserId);
+            const partner = state.users.find(u => u.id !== state.currentUserId);
+            document.getElementById('profileName1').textContent = me ? me.name : 'Я';
+            const btn2 = document.getElementById('profileBtn2');
+            if (partner) {
+                document.getElementById('profileName2').textContent = partner.name;
+                btn2.disabled = false;
+            } else {
+                document.getElementById('profileName2').textContent = 'Ожидание...';
+                btn2.disabled = true;
+            }
+            const user1 = me;
+            const user2 = partner || { name: 'Партнёр' };
+            document.getElementById('legendName1').textContent = user1.name + ' — Энергия';
+            document.getElementById('legendName1mood').textContent = user1.name + ' — Настроение';
+            document.getElementById('legendName2').textContent = user2.name + ' — Энергия';
+            document.getElementById('legendName2mood').textContent = user2.name + ' — Настроение';
+            document.getElementById('streakLabel1').textContent = user1.name;
+            document.getElementById('streakLabel2').textContent = user2.name;
+        }
+
+        function showSync(show) {
+            document.getElementById('syncIndicator').classList.toggle('show', show);
+        }
+
+        function startAutoSync() {
+            setInterval(() => {
+                if (document.visibilityState === 'visible') loadAllData();
+            }, 30000);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') loadAllData();
+            });
+        }
+
+        function createPawSVG(active) {
+            return `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+                <ellipse cx="20" cy="26" rx="9" ry="8" class="${active ? 'paw-active' : 'paw-inactive'}"/>
+                <circle cx="11" cy="15" r="4" class="${active ? 'paw-active' : 'paw-inactive'}"/>
+                <circle cx="20" cy="11" r="4" class="${active ? 'paw-active' : 'paw-inactive'}"/>
+                <circle cx="29" cy="15" r="4" class="${active ? 'paw-active' : 'paw-inactive'}"/>
+                <circle cx="15" cy="19" r="3" class="${active ? 'paw-active' : 'paw-inactive'}"/>
+                <circle cx="25" cy="19" r="3" class="${active ? 'paw-active' : 'paw-inactive'}"/>
+            </svg>`;
+        }
+
+        function getEnergyEmoji(v) { return v <= 2 ? '😴' : v <= 4 ? '🥱' : v <= 6 ? '🐱' : v <= 8 ? '😸' : '🔥'; }
+        function getMoodEmoji(v) { return v <= 2 ? '😢' : v <= 4 ? '😕' : v <= 6 ? '🐱' : v <= 8 ? '😺' : '🥰'; }
+
+        function initPaws(containerId, type) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            const current = type === 'energy' ? state.currentEnergy : state.currentMood;
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'paw-btn' + (i <= current ? ' active' : '');
+                btn.innerHTML = createPawSVG(i <= current);
+                btn.onclick = () => selectPaw(type, i);
+                btn.onmouseenter = () => previewPaws(type, i);
+                btn.onmouseleave = () => previewPaws(type, type === 'energy' ? state.currentEnergy : state.currentMood);
+                container.appendChild(btn);
+            }
+        }
+
+        function selectPaw(type, value) {
+            if (type === 'energy') {
+                state.currentEnergy = value;
+                document.getElementById('energyValue').textContent = value;
+                document.getElementById('energyEmoji').textContent = getEnergyEmoji(value);
+            } else {
+                state.currentMood = value;
+                document.getElementById('moodValue').textContent = value;
+                document.getElementById('moodEmoji').textContent = getMoodEmoji(value);
+            }
+            initPaws(type + 'Paws', type);
+        }
+
+        function previewPaws(type, hoverValue) {
+            const container = document.getElementById(type + 'Paws');
+            container.querySelectorAll('.paw-btn').forEach((btn, idx) => {
+                const active = idx + 1 <= hoverValue;
+                btn.className = 'paw-btn' + (active ? ' active' : '');
+                btn.innerHTML = createPawSVG(active);
+            });
+        }
+
+        function getTodayKey() { return new Date().toISOString().split('T')[0]; }
+
+        function loadTodayEntry() {
+            const key = getTodayKey();
+            const entry = state.entries.find(e => e.user_id === state.currentUserId && e.date === key);
+            if (entry) {
+                state.currentEnergy = entry.energy;
+                state.currentMood = entry.mood;
+                document.getElementById('energyValue').textContent = entry.energy;
+                document.getElementById('energyEmoji').textContent = getEnergyEmoji(entry.energy);
+                document.getElementById('moodValue').textContent = entry.mood;
+                document.getElementById('moodEmoji').textContent = getMoodEmoji(entry.mood);
+                document.getElementById('noteArea').value = entry.note || '';
+                document.getElementById('saveBtn').textContent = 'Обновить 💾';
+                document.getElementById('saveBtn').classList.add('saved');
+            } else {
+                state.currentEnergy = 5;
+                state.currentMood = 5;
+                document.getElementById('energyValue').textContent = '5';
+                document.getElementById('energyEmoji').textContent = getEnergyEmoji(5);
+                document.getElementById('moodValue').textContent = '5';
+                document.getElementById('moodEmoji').textContent = getMoodEmoji(5);
+                document.getElementById('noteArea').value = '';
+                document.getElementById('saveBtn').textContent = 'Сохранить 💾';
+                document.getElementById('saveBtn').classList.remove('saved');
+            }
+            initPaws('energyPaws', 'energy');
+            initPaws('moodPaws', 'mood');
+        }
+
+        async function saveToday() {
+            const btn = document.getElementById('saveBtn');
+            btn.disabled = true;
+            try {
+                await api('/api/entries', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        date: getTodayKey(),
+                        energy: state.currentEnergy,
+                        mood: state.currentMood,
+                        note: document.getElementById('noteArea').value.trim()
+                    })
+                });
+                showToast('Сохранено! 🐾✨');
+                btn.textContent = 'Обновить 💾';
+                btn.classList.add('saved');
+                await loadAllData();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+            btn.disabled = false;
+        }
+
+        function switchProfile(num) {
+            state.currentProfile = num;
+            document.getElementById('profileBtn1').classList.toggle('active', num === 1);
+            document.getElementById('profileBtn2').classList.toggle('active', num === 2);
+            if (state.currentTab === 'partner') renderPartnerEntries();
+        }
+
+        function switchTab(tab) {
+            state.currentTab = tab;
+            document.querySelectorAll('.nav-tab').forEach((t, i) => {
+                t.classList.toggle('active', ['today', 'partner', 'dynamics', 'calendar'][i] === tab);
+            });
+            ['tabToday', 'tabPartner', 'tabDynamics', 'tabCalendar'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.remove('hidden');
+            if (tab === 'partner') renderPartnerEntries();
+            if (tab === 'dynamics') renderChart();
+            if (tab === 'calendar') renderCalendar();
+        }
+
+        function renderPartnerEntries(days = 'all') {
+            const partner = state.users.find(u => u.id !== state.currentUserId);
+            if (!partner) {
+                document.getElementById('partnerEntries').innerHTML = `
+                    <div class="no-data">
+                        <div class="emoji">🐱💤</div>
+                        <p>Партнёр ещё не присоединился</p>
+                        <p style="font-size: 0.78rem; margin-top: 6px;">Нажмите 🔑 вверху, чтобы увидеть код</p>
+                    </div>`;
+                return;
+            }
+            let entries = state.entries.filter(e => e.user_id === partner.id).sort((a, b) => b.date.localeCompare(a.date));
+            if (days !== 'all') {
+                const cutoff = new Date();
+                cutoff.setDate(cutoff.getDate() - parseInt(days));
+                const cutoffKey = cutoff.toISOString().split('T')[0];
+                entries = entries.filter(e => e.date >= cutoffKey);
+            }
+            if (entries.length === 0) {
+                document.getElementById('partnerEntries').innerHTML = `<div class="no-data"><div class="emoji">🐱💤</div><p>Пока нет записей</p></div>`;
+                return;
+            }
+            document.getElementById('partnerEntries').innerHTML = entries.map(entry => {
+                const dateObj = new Date(entry.date + 'T12:00:00');
+                const dateStr = dateObj.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', weekday: 'short' });
+                return `
+                    <div class="partner-card">
+                        <div class="partner-date">${dateStr}</div>
+                        <div class="partner-ratings">
+                            <div class="partner-rating-item"><span>⚡</span><span class="value">${entry.energy}</span></div>
+                            <div class="partner-rating-item"><span>${getMoodEmoji(entry.mood)}</span><span class="value">${entry.mood}</span></div>
+                        </div>
+                    </div>
+                    ${entry.note ? `<div class="partner-note">«${entry.note}»</div>` : ''}
+                `;
+            }).join('');
+        }
+
+        function filterPartner(days, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderPartnerEntries(days);
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('dynamicsChart').getContext('2d');
+            const labels = [], d1E = [], d1M = [], d2E = [], d2M = [];
+            const user1 = state.users.find(u => u.id === state.currentUserId);
+            const user2 = state.users.find(u => u.id !== state.currentUserId);
+            for (let i = 13; i >= 0; i--) {
+                const d = new Date(); d.setDate(d.getDate() - i);
+                const key = d.toISOString().split('T')[0];
+                labels.push(d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }));
+                const e1 = state.entries.find(e => e.user_id === user1?.id && e.date === key);
+                const e2 = user2 ? state.entries.find(e => e.user_id === user2.id && e.date === key) : null;
+                d1E.push(e1 ? e1.energy : null);
+                d1M.push(e1 ? e1.mood : null);
+                d2E.push(e2 ? e2.energy : null);
+                d2M.push(e2 ? e2.mood : null);
+            }
+            if (state.chart) state.chart.destroy();
+            state.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Энергия 1', data: d1E, borderColor: '#ff8fab', backgroundColor: 'rgba(255,143,171,0.1)', borderWidth: 2.5, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#ff8fab', spanGaps: true },
+                        { label: 'Настроение 1', data: d1M, borderColor: '#ffb3c6', borderWidth: 2, borderDash: [5, 5], tension: 0.4, pointRadius: 3, pointBackgroundColor: '#ffb3c6', spanGaps: true },
+                        { label: 'Энергия 2', data: d2E, borderColor: '#a288e3', backgroundColor: 'rgba(162,136,227,0.1)', borderWidth: 2.5, tension: 0.4, pointRadius: 4, pointBackgroundColor: '#a288e3', spanGaps: true },
+                        { label: 'Настроение 2', data: d2M, borderColor: '#c8b6ff', borderWidth: 2, borderDash: [5, 5], tension: 0.4, pointRadius: 3, pointBackgroundColor: '#c8b6ff', spanGaps: true }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(200,162,255,0.1)' }, ticks: { color: '#9b8fb5', font: { size: 10 }, maxRotation: 45 } },
+                        y: { min: 1, max: 10, grid: { color: 'rgba(200,162,255,0.1)' }, ticks: { color: '#9b8fb5', stepSize: 1 } }
+                    }
+                }
+            });
+        }
+
+        function updateStats() {
+            const now = new Date();
+            let sumE = 0, sumM = 0, count = 0;
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(now); d.setDate(d.getDate() - i);
+                const key = d.toISOString().split('T')[0];
+                const entry = state.entries.find(e => e.user_id === state.currentUserId && e.date === key);
+                if (entry) { sumE += entry.energy; sumM += entry.mood; count++; }
+            }
+            document.getElementById('statAvgEnergy').textContent = count > 0 ? (sumE / count).toFixed(1) : '—';
+            document.getElementById('statAvgMood').textContent = count > 0 ? (sumM / count).toFixed(1) : '—';
+        }
+
+        function renderCalendar() {
+            const year = state.currentCalendarDate.getFullYear();
+            const month = state.currentCalendarDate.getMonth();
+            const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+            document.getElementById('calendarMonth').textContent = monthNames[month] + ' ' + year;
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDayOfWeek = (firstDay.getDay() + 6) % 7;
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+            ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].forEach(n => grid.innerHTML += `<div class="calendar-day-name">${n}</div>`);
+            for (let i = 0; i < startDayOfWeek; i++) grid.innerHTML += `<div class="calendar-day empty"></div>`;
+            const today = getTodayKey();
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const e1 = state.entries.find(e => e.user_id === state.currentUserId && e.date === dateKey);
+                const partner = state.users.find(u => u.id !== state.currentUserId);
+                const e2 = partner ? state.entries.find(e => e.user_id === partner.id && e.date === dateKey) : null;
+                const isToday = dateKey === today;
+                let cls = 'calendar-day';
+                if (isToday) cls += ' today';
+                if (e1 && e2) cls += ' has-entry both';
+                else if (e1 || e2) cls += ' has-entry';
+                let dots = '<div class="dots">';
+                if (e1) dots += '<div class="dot user1"></div>';
+                if (e2) dots += '<div class="dot user2"></div>';
+                dots += '</div>';
+                grid.innerHTML += `<div class="${cls}" onclick="openDayModal('${dateKey}')"><span class="day-number">${day}</span>${(e1 || e2) ? dots : ''}</div>`;
+            }
+            updateStreaks();
+        }
+
+        function changeMonth(delta) {
+            state.currentCalendarDate.setMonth(state.currentCalendarDate.getMonth() + delta);
+            renderCalendar();
+        }
+
+        function openDayModal(dateKey) {
+            const dateObj = new Date(dateKey + 'T12:00:00');
+            document.getElementById('modalDate').textContent = dateObj.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+            let content = '';
+            state.users.forEach(user => {
+                const entry = state.entries.find(e => e.user_id === user.id && e.date === dateKey);
+                const color = user.id === state.currentUserId ? '#ff8fab' : '#a288e3';
+                if (entry) {
+                    content += `
+                        <div class="modal-person">
+                            <div class="modal-person-name"><div class="indicator" style="background: ${color};"></div>${user.name}</div>
+                            <div class="modal-ratings">
+                                <div class="modal-rating">⚡ ${entry.energy}/10</div>
+                                <div class="modal-rating">${getMoodEmoji(entry.mood)} ${entry.mood}/10</div>
+                            </div>
+                            ${entry.note ? `<div class="modal-note">«${entry.note}»</div>` : ''}
+                        </div>`;
+                }
+            });
+            if (!content) content = `<div class="no-data"><div class="emoji">📭</div><p>Нет записей</p></div>`;
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('dayModal').classList.add('show');
+        }
+
+        function updateStreaks() {
+            state.users.forEach((user, idx) => {
+                let streak = 0;
+                const now = new Date();
+                for (let i = 0; i < 365; i++) {
+                    const d = new Date(now); d.setDate(d.getDate() - i);
+                    const key = d.toISOString().split('T')[0];
+                    if (state.entries.find(e => e.user_id === user.id && e.date === key)) streak++;
+                    else break;
+                }
+                document.getElementById('streak' + (idx + 1)).textContent = streak;
+            });
+        }
+
+        function openRoomModal() {
+            document.getElementById('roomCodeDisplay').textContent = state.roomCode || '------';
+            document.getElementById('roomModal').classList.add('show');
+        }
+
+        function copyRoomCode() {
+            if (!state.roomCode) return;
+            navigator.clipboard.writeText(state.roomCode).then(() => showToast('Код скопирован! 📋'));
+        }
+
+        function openInstruction() { document.getElementById('instructionModal').classList.add('show'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+        });
+
+        function showToast(msg, isError = false) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.toggle('error', isError);
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function createFloatingPaws() {
+            const container = document.getElementById('floatingPaws');
+            const positions = [
+                { top: '10%', left: '5%', size: 40, delay: 0 },
+                { top: '20%', left: '85%', size: 30, delay: 3 },
+                { top: '40%', left: '10%', size: 35, delay: 6 },
+                { top: '60%', left: '90%', size: 25, delay: 9 },
+                { top: '75%', left: '15%', size: 45, delay: 12 },
+                { top: '85%', left: '80%', size: 30, delay: 15 }
+            ];
+            positions.forEach(pos => {
+                const paw = document.createElement('div');
+                paw.className = 'floating-paw';
+                paw.style.cssText = `top:${pos.top};left:${pos.left};animation-delay:${pos.delay}s`;
+                paw.innerHTML = `<svg width="${pos.size}" height="${pos.size}" viewBox="0 0 40 40"><ellipse cx="20" cy="26" rx="9" ry="8" fill="#c8a2ff"/><circle cx="11" cy="15" r="4" fill="#c8a2ff"/><circle cx="20" cy="11" r="4" fill="#c8a2ff"/><circle cx="29" cy="15" r="4" fill="#c8a2ff"/><circle cx="15" cy="19" r="3" fill="#c8a2ff"/><circle cx="25" cy="19" r="3" fill="#c8a2ff"/></svg>`;
+                container.appendChild(paw);
+            });
+        }
+
+        createFloatingPaws();
+        const savedToken = localStorage.getItem('moodDiaryToken');
+        const savedUser = localStorage.getItem('moodDiaryUser');
+        if (savedToken && savedUser) {
+            state.token = savedToken;
+            state.currentUser = JSON.parse(savedUser);
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+            initApp();
+        }
+    </script>
+</body>
+</html>
