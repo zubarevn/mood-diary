@@ -1,0 +1,16 @@
+{
+  "name": "mood-diary",
+  "version": "1.0.0",
+  "description": "Дневник настроения для пары 🐾",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "better-sqlite3": "^11.3.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
