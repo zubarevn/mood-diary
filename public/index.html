@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#fff5f7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Наш Дневник Настроения 🐾</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/fontsource/css/inter@latest/index.css" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { overscroll-behavior: none; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fff5f7 0%, #f5e6ff 50%, #e6f0ff 100%);
+            min-height: 100vh;
+            color: #4a3f5c;
+            overflow-x: hidden;
+            position: relative;
+        }
+        .floating-paws { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .floating-paw { position: absolute; opacity: 0.08; animation: floatPaw 20s infinite ease-in-out; }
+        @keyframes floatPaw {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(10deg); }
+        }
+        .app-container { max-width: 480px; margin: 0 auto; padding: 20px; min-height: 100vh; position: relative; z-index: 1; }
+        .auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+        .auth-logo { font-size: 4rem; margin-bottom: 10px; animation: bounce 2s ease-in-out infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .auth-title {
+            font-size: 1.6rem; font-weight: 700; margin-bottom: 8px;
+            background: linear-gradient(135deg, #ff8fab, #c8a2ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .auth-subtitle { color: #9b8fb5; margin-bottom: 30px; font-size: 0.9rem; text-align: center; }
+        .auth-card {
+            width: 100%; max-width: 360px;
+            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px);
+            border: 1px solid rgba(200, 162, 255, 0.2);
+            border-radius: 24px; padding: 24px;
+            box-shadow: 0 8px 30px rgba(200, 162, 255, 0.1);
+        }
+        .auth-tabs { display: flex; gap: 4px; margin-bottom: 20px; background: rgba(245, 230, 255, 0.5); border-radius: 14px; padding: 4px; }
+        .auth-tab {
+            flex: 1; padding: 10px; text-align: center; border-radius: 10px;
+            cursor: pointer; font-size: 0.8rem; font-weight: 500; color: #9b8fb5;
+            transition: all 0.3s ease; border: none; background: transparent;
+            font-family: 'Inter', sans-serif;
+        }
+        .auth-tab.active { background: linear-gradient(135deg, rgba(255, 143, 171, 0.25), rgba(200, 162, 255, 0.25)); color: #c86b93; }
+        .auth-form { display: none; flex-direction: column; gap: 12px; }
+        .auth-form.active { display: flex; }
+        .auth-input {
+            width: 100%; padding: 14px 16px; border-radius: 14px;
+            border: 2px solid rgba(200, 162, 255, 0.2); background: rgba(255, 255, 255, 0.7);
+            color: #4a3f5c; font-size: 0.95rem; font-family: 'Inter', sans-serif; outline: none;
+        }
+        .auth-input:focus { border-color: rgba(255, 143, 171, 0.5); box-shadow: 0 0 0 4px rgba(255, 143, 171, 0.1); }
+        .auth-input::placeholder { color: #b8a8d4; }
+        .auth-submit {
+            width: 100%; padding: 14px; border: none; border-radius: 14px;
+            background: linear-gradient(135deg, #ff8fab, #c8a2ff); color: white;
+            font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 8px;
+            box-shadow: 0 4px 15px rgba(255, 143, 171, 0.3);
+            font-family: 'Inter', sans-serif;
+        }
+        .auth-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+        .auth-error {
+            background: rgba(255, 143, 171, 0.1); border: 1px solid rgba(255, 143, 171, 0.3);
+            border-radius: 12px; padding: 10px 14px; color: #c86b93; font-size: 0.85rem;
+            display: none;
+        }
+        .auth-error.show { display: block; }
+        .header { text-align: center; padding: 15px 0; position: relative; }
+        .header h1 {
+            font-size: 1.4rem;
+            background: linear-gradient(135deg, #ff8fab, #c8a2ff, #ff8fab);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            margin-bottom: 5px; font-weight: 700;
+        }
+        .header .subtitle { font-size: 0.8rem; color: #9b8fb5; }
+        .header-actions { position: absolute; top: 20px; right: 0; display: flex; gap: 8px; }
+        .icon-btn {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(255, 143, 171, 0.15); border: 2px solid rgba(255, 143, 171, 0.3);
+            color: #ff8fab; font-size: 1rem; font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .profile-switcher { display: flex; gap: 10px; margin: 15px 0; justify-content: center; }
+        .profile-btn {
+            padding: 10px 22px; border-radius: 25px;
+            border: 2px solid rgba(200, 162, 255, 0.3); background: rgba(255, 255, 255, 0.7);
+            color: #7a6b95; cursor: pointer; font-size: 0.9rem; font-weight: 500;
+            font-family: 'Inter', sans-serif;
+        }
+        .profile-btn.active {
+            background: linear-gradient(135deg, #ff8fab, #c8a2ff);
+            border-color: transparent; color: white;
+            box-shadow: 0 4px 15px rgba(255, 143, 171, 0.3);
+        }
+        .profile-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .nav-tabs {
+            display: flex; gap: 5px; margin: 15px 0;
+            background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px);
+            border-radius: 20px; padding: 6px; border: 1px solid rgba(200, 162, 255, 0.2);
+        }
+        .nav-tab {
+            flex: 1; padding: 11px 6px; text-align: center; border-radius: 16px;
+            cursor: pointer; font-size: 0.72rem; font-weight: 500; color: #9b8fb5;
+        }
+        .nav-tab.active {
+            background: linear-gradient(135deg, rgba(255, 143, 171, 0.2), rgba(200, 162, 255, 0.2));
+            color: #c86b93; box-shadow: 0 2px 8px rgba(255, 143, 171, 0.15);
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px);
+            border: 1px solid rgba(200, 162, 255, 0.2); border-radius: 24px;
+            padding: 22px; margin-bottom: 14px;
+            box-shadow: 0 4px 20px rgba(200, 162, 255, 0.08);
+        }
+        .card-title { font-size: 0.95rem; font-weight: 600; margin-bottom: 14px; color: #5a4f73; display: flex; align-items: center; gap: 8px; }
+        .rating-section { margin-bottom: 15px; }
+        .rating-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .rating-label span { font-size: 0.82rem; color: #9b8fb5; }
+        .rating-value { font-size: 1.2rem; font-weight: 700; color: #ff8fab; }
+        .paw-container { display: flex; justify-content: space-between; gap: 3px; padding: 6px 0; }
+        .paw-btn {
+            flex: 1; aspect-ratio: 1; max-width: 40px; border: none; background: transparent;
+            cursor: pointer; padding: 3px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .paw-btn:hover { transform: scale(1.15); background: rgba(255, 143, 171, 0.1); }
+        .paw-btn svg { width: 100%; height: 100%; }
+        .paw-btn .paw-inactive { fill: #e8dff5; }
+        .paw-btn .paw-active { fill: url(#pawGradient); filter: drop-shadow(0 2px 4px rgba(255, 143, 171, 0.3)); }
+        .rating-emoji { text-align: center; font-size: 1.4rem; margin-top: 6px; min-height: 28px; }
+        .note-area {
+            width: 100%; min-height: 90px; background: rgba(245, 230, 255, 0.5);
+            border: 2px solid rgba(200, 162, 255, 0.2); border-radius: 16px;
+            padding: 12px; color: #4a3f5c; font-family: 'Inter', sans-serif;
+            font-size: 0.88rem; resize: vertical; outline: none;
+        }
+        .note-area:focus { border-color: rgba(255, 143, 171, 0.5); background: rgba(255, 245, 247, 0.5); }
+        .note-area::placeholder { color: #b8a8d4; }
+        .save-btn {
+            width: 100%; padding: 15px; border: none; border-radius: 18px;
+            background: linear-gradient(135deg, #ff8fab, #c8a2ff); color: white;
+            font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-top: 10px;
+            box-shadow: 0 4px 15px rgba(255, 143, 171, 0.3);
+            font-family: 'Inter', sans-serif;
+        }
+        .save-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .save-btn.saved { background: linear-gradient(135deg, #a8e6cf, #88d8b0); }
+        .partner-card {
+            background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(200, 162, 255, 0.15);
+            border-radius: 18px; padding: 14px; margin-bottom: 10px;
+            display: flex; align-items: center; gap: 14px;
+        }
+        .partner-date { font-size: 0.78rem; color: #9b8fb5; min-width: 70px; font-weight: 500; }
+        .partner-ratings { display: flex; gap: 12px; flex: 1; }
+        .partner-rating-item { display: flex; align-items: center; gap: 5px; }
+        .partner-rating-item .value { font-size: 1.05rem; font-weight: 700; color: #ff8fab; }
+        .partner-note { font-size: 0.78rem; color: #9b8fb5; margin-top: 4px; font-style: italic; padding-left: 84px; }
+        .chart-container { position: relative; height: 240px; margin-top: 10px; }
+        .chart-legend { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+        .legend-item { display: flex; align-items: center; gap: 5px; font-size: 0.72rem; color: #9b8fb5; }
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 10px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .calendar-header h3 { font-size: 0.95rem; color: #5a4f73; }
+        .calendar-nav-btn {
+            width: 30px; height: 30px; border-radius: 10px;
+            border: 1px solid rgba(200, 162, 255, 0.2); background: rgba(255, 255, 255, 0.7);
+            color: #7a6b95; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            font-size: 1rem;
+        }
+        .calendar-day-name { text-align: center; font-size: 0.68rem; color: #b8a8d4; padding: 4px 0; font-weight: 500; }
+        .calendar-day {
+            aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-radius: 10px; font-size: 0.78rem; cursor: pointer;
+        }
+        .calendar-day:hover { background: rgba(255, 143, 171, 0.1); }
+        .calendar-day.today { border: 2px solid rgba(255, 143, 171, 0.5); background: rgba(255, 143, 171, 0.05); }
+        .calendar-day.has-entry { background: rgba(200, 162, 255, 0.15); }
+        .calendar-day.has-entry.both { background: linear-gradient(135deg, rgba(255, 143, 171, 0.2), rgba(200, 162, 255, 0.2)); }
+        .calendar-day .day-number { color: #5a4f73; font-weight: 500; }
+        .calendar-day.empty { cursor: default; }
+        .calendar-day .dots { display: flex; gap: 2px; margin-top: 2px; }
+        .calendar-day .dot { width: 4px; height: 4px; border-radius: 50%; }
+        .dot.user1 { background: #ff8fab; }
+        .dot.user2 { background: #a288e3; }
+        .modal-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(90, 79, 115, 0.3); backdrop-filter: blur(8px);
+            z-index: 1000; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: linear-gradient(135deg, #fff5f7, #f5e6ff);
+            border: 1px solid rgba(200, 162, 255, 0.3); border-radius: 24px;
+            padding: 22px; width: 100%; max-width: 400px; max-height: 85vh; overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(90, 79, 115, 0.2);
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .modal-header h3 { font-size: 1.05rem; color: #5a4f73; }
+        .modal-close {
+            width: 30px; height: 30px; border-radius: 10px; border: none;
+            background: rgba(200, 162, 255, 0.2); color: #7a6b95; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+        }
+        .modal-person { margin-bottom: 12px; padding: 12px; background: rgba(255, 255, 255, 0.7); border-radius: 14px; border: 1px solid rgba(200, 162, 255, 0.15); }
+        .modal-person-name { font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; color: #5a4f73; }
+        .modal-person-name .indicator { width: 8px; height: 8px; border-radius: 50%; }
+        .modal-ratings { display: flex; gap: 14px; margin-bottom: 6px; }
+        .modal-rating { display: flex; align-items: center; gap: 4px; font-size: 0.82rem; color: #7a6b95; }
+        .modal-note { font-size: 0.78rem; color: #9b8fb5; font-style: italic; margin-top: 4px; }
+        .stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .stat-card { background: rgba(255, 255, 255, 0.8); border: 1px solid rgba(200, 162, 255, 0.15); border-radius: 16px; padding: 14px; text-align: center; }
+        .stat-value { font-size: 1.4rem; font-weight: 700; color: #ff8fab; }
+        .stat-label { font-size: 0.72rem; color: #9b8fb5; margin-top: 3px; }
+        .room-code-box {
+            background: linear-gradient(135deg, rgba(255, 143, 171, 0.1), rgba(200, 162, 255, 0.1));
+            border: 2px dashed rgba(200, 162, 255, 0.4);
+            border-radius: 16px; padding: 20px; text-align: center; margin: 12px 0;
+        }
+        .room-code-label { font-size: 0.8rem; color: #9b8fb5; margin-bottom: 8px; }
+        .room-code-value {
+            font-size: 2rem; font-weight: 700; letter-spacing: 4px;
+            background: linear-gradient(135deg, #ff8fab, #c8a2ff);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .copy-btn {
+            margin-top: 12px; padding: 8px 16px; border-radius: 12px;
+            border: 1px solid rgba(200, 162, 255, 0.3); background: rgba(255, 255, 255, 0.7);
+            color: #7a6b95; font-size: 0.85rem; cursor: pointer; font-family: 'Inter', sans-serif;
+        }
+        .no-data { text-align: center; padding: 30px 20px; color: #b8a8d4; }
+        .no-data .emoji { font-size: 2.2rem; margin-bottom: 8px; }
+        .filter-btns { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 7px 14px; border-radius: 18px;
+            border: 1px solid rgba(200, 162, 255, 0.2); background: rgba(255, 255, 255, 0.7);
+            color: #9b8fb5; font-size: 0.78rem; cursor: pointer; font-family: 'Inter', sans-serif;
+        }
+        .filter-btn.active {
+            background: linear-gradient(135deg, rgba(255, 143, 171, 0.2), rgba(200, 162, 255, 0.2));
+            border-color: rgba(255, 143, 171, 0.4); color: #c86b93;
+        }
+        .toast {
+            position: fixed; bottom: 30px; left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: linear-gradient(135deg, #a8e6cf, #88d8b0); color: white;
+            padding: 12px 22px; border-radius: 14px; font-size: 0.88rem; font-weight: 500;
+            transition: transform 0.3s ease; z-index: 2000;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+        .toast.error { background: linear-gradient(135deg, #ffb3c6, #ff8fab); }
+        .sync-indicator {
+            position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px);
+            border: 1px solid rgba(200, 162, 255, 0.2); border-radius: 20px;
+            padding: 4px 12px; font-size: 0.7rem; color: #9b8fb5;
+            z-index: 100; opacity: 0; transition: opacity 0.3s ease;
+        }
+        .sync-indicator.show { opacity: 1; }
+        .logout-btn {
+            margin-top: 12px; padding: 10px; border-radius: 12px;
+            border: 1px solid rgba(255, 143, 171, 0.3); background: rgba(255, 255, 255, 0.5);
+            color: #c86b93; font-size: 0.85rem; cursor: pointer; width: 100%;
+            font-family: 'Inter', sans-serif;
+        }
+        .hidden { display: none !important; }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 143, 171, 0.3); border-radius: 2px; }
+        @media (max-width: 380px) {
+            .app-container { padding: 12px; }
+            .card { padding: 16px; }
+            .paw-btn { max-width: 34px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-paws" id="floatingPaws"></div>
+    <svg width="0" height="0" style="position: absolute;">
+        <defs>
+            <linearGradient id="pawGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" style="stop-color:#ff8fab"/>
+                <stop offset="100%" style="stop-color:#c8a2ff"/>
+            </linearGradient>
+        </defs>
+    </svg>
+
+    <div class="sync-indicator" id="syncIndicator">🔄 Синхронизация...</div>
+
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-logo">🐱💕</div>
+        <h1 class="auth-title">Наш Дневник Настроения</h1>
+        <p class="auth-subtitle">Милое местечко для вас двоих 🐾</p>
+        <div class="auth-card">
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('register')">Создать</button>
+                <button class="auth-tab" onclick="switchAuthTab('join')">Присоединиться</button>
+                <button class="auth-tab" onclick="switchAuthTab('login')">Войти</button>
+            </div>
+            <div class="auth-error" id="authError"></div>
+            <form class="auth-form active" id="formRegister" onsubmit="handleRegister(event)">
+                <input type="text" class="auth-input" id="regName" placeholder="Ваше имя" required>
+                <input type="password" class="auth-input" id="regPassword" placeholder="Пароль (мин. 4 символа)" required minlength="4">
+                <button type="submit" class="auth-submit">Создать комнату ✨</button>
+                <p style="font-size: 0.75rem; color: #9b8fb5; text-align: center; margin-top: 4px;">Создайте комнату и поделитесь кодом с партнёром</p>
+            </form>
+            <form class="auth-form" id="formJoin" onsubmit="handleJoin(event)">
+                <input type="text" class="auth-input" id="joinName" placeholder="Ваше имя" required>
+                <input type="text" class="auth-input" id="joinCode" placeholder="Код комнаты (6 символов)" required maxlength="6" style="text-transform: uppercase; letter-spacing: 2px; text-align: center; font-weight: 600;">
+                <input type="password" class="auth-input" id="joinPassword" placeholder="Придумайте пароль" required minlength="4">
+                <button type="submit" class="auth-submit">Присоединиться 🐾</button>
+            </form>
+            <form class="auth-form" id="formLogin" onsubmit="handleLogin(event)">
+                <input type="text" class="auth-input" id="loginName" placeholder="Ваше имя" required>
+                <input type="password" class="auth-input" id="loginPassword" placeholder="Пароль" required>
+                <button type="submit" class="auth-submit">Войти 💕</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="app-container hidden" id="mainApp">
+        <div class="header">
+            <h1>🐾 Наш Дневник</h1>
+            <div class="subtitle" id="dateDisplay"></div>
+            <div class="header-actions">
+                <button class="icon-btn" onclick="openRoomModal()">🔑</button>
+                <button class="icon-btn" onclick="openInstruction()">?</button>
+            </div>
+        </div>
+        <div class="profile-switcher">
+            <button class="profile-btn active" id="profileBtn1" onclick="switchProfile(1)"><span id="profileName1">Я</span></button>
+            <button class="profile-btn" id="profileBtn2" onclick="switchProfile(2)" disabled><span id="profileName2">Партнёр</span></button>
+        </div>
+        <div class="nav-tabs">
+            <div class="nav-tab active" onclick="switchTab('today')">📝 Сегодня</div>
+            <div class="nav-tab" onclick="switchTab('partner')">👀 Партнёр</div>
+            <div class="nav-tab" onclick="switchTab('dynamics')">📊 Динамика</div>
+            <div class="nav-tab" onclick="switchTab('calendar')">📅 Календарь</div>
+        </div>
+        <div id="tabToday">
+            <div class="card">
+                <div class="card-title"><span>⚡</span> Уровень энергии</div>
+                <div class="rating-section">
+                    <div class="rating-label"><span>Сколько у вас сил?</span><span class="rating-value" id="energyValue">5</span></div>
+                    <div class="paw-container" id="energyPaws"></div>
+                    <div class="rating-emoji" id="energyEmoji">🐱</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span>😊</span> Настроение</div>
+                <div class="rating-section">
+                    <div class="rating-label"><span>Как ваше настроение?</span><span class="rating-value" id="moodValue">
